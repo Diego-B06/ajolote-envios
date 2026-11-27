@@ -43,8 +43,12 @@ const SUPABASE_URL = "";
 const SUPABASE_ANON_KEY = "";
 // const SUPABASE_SERVICE_ROLE = "";  // la de servicio está en el .env del backend
 
+// mientras dura la migración: el sitio en Firebase Hosting sigue con Firestore; el de Vercel ya usa Supabase
+const USAR_SUPABASE = SUPABASE_URL && !/\.(web\.app|firebaseapp\.com)$/.test(location.hostname);
+const SB = { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` };
+
 async function buscar(guia) {
-  if (!SUPABASE_URL) {  // backend viejo: Firestore directo
+  if (!USAR_SUPABASE) {  // backend viejo: Firestore directo
     const r = await fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents:runQuery?key=${firebaseConfig.apiKey}`,
       { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ structuredQuery: { from: [{ collectionId: "pedidos" }],
@@ -52,8 +56,7 @@ async function buscar(guia) {
     const d = r.ok ? await r.json() : [];
     return d.filter(x => x.document).map(x => ({ estado: x.document.fields.estado.stringValue, destino: x.document.fields.destino.stringValue }));
   }
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/pedidos?guia=eq.${encodeURIComponent(guia)}&select=estado,destino`,
-    { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } });
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/pedidos?guia=eq.${encodeURIComponent(guia)}&select=estado,destino`, { headers: SB });
   return r.ok ? r.json() : [];
 }
 document.getElementById("f").onsubmit = async e => {
@@ -64,7 +67,10 @@ document.getElementById("f").onsubmit = async e => {
 document.getElementById("c").onsubmit = async e => {
   e.preventDefault();
   const body = { nombre: cn.value, correo: cc.value, mensaje: cm.value, ts: new Date().toISOString() };
-  await fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/contacto?key=${firebaseConfig.apiKey}`,
+  if (USAR_SUPABASE) {
+    const { ts, ...fila } = body;
+    await fetch(`${SUPABASE_URL}/rest/v1/contacto`, { method: "POST", headers: { ...SB, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify(fila) });
+  } else await fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/contacto?key=${firebaseConfig.apiKey}`,
     { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ fields: Object.fromEntries(Object.entries(body).map(([k, v]) => [k, { stringValue: v }])) }) });
   e.target.reset(); alert("¡Gracias! Te contactamos pronto.");

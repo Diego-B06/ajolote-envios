@@ -12,11 +12,16 @@ button{background:#e86a92;color:#fff;border:0}</style></head>
 <input id="p" type="password" placeholder="Contraseña" required>
 <button>Entrar</button><p id="m" style="color:#b33"></p></form>
 <script>
-// Inicio de sesión contra Firebase Auth: los intentos (fuerza bruta, relleno de credenciales) quedan en los logs.
 const KEY = "AIzaSyD2XL-km5Jqa9zWNk5LXnoqaHCwkHQaAG0";
+const SUPABASE_URL = "";
+const SUPABASE_ANON_KEY = "";
+const USAR_SUPABASE = SUPABASE_URL && !/\.(web\.app|firebaseapp\.com)$/.test(location.hostname);
 document.getElementById("l").onsubmit = async e => {
   e.preventDefault();
-  await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${KEY}`,
+  if (USAR_SUPABASE) await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`,
+    { method: "POST", headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: u.value, password: p.value }) });
+  else await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${KEY}`,
     { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: u.value, password: p.value, returnSecureToken: true }) });
   document.getElementById("m").textContent = "Credenciales inválidas.";
