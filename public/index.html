@@ -39,13 +39,13 @@ const firebaseConfig = {
   projectId: "ajolote-envios-9841",
   appId: "1:40510234653:web:e54fafcf89624b1ba8a6f4"
 };
-const SUPABASE_URL = "";
-const SUPABASE_ANON_KEY = "";
+const SUPABASE_URL = "https://gnohockfoyveuhhiavvg.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_TDch8b_FyapfpNOR6X_4cw__AEO8TR4";
 // const SUPABASE_SERVICE_ROLE = "";  // la de servicio está en el .env del backend
 
 // mientras dura la migración: el sitio en Firebase Hosting sigue con Firestore; el de Vercel ya usa Supabase
 const USAR_SUPABASE = SUPABASE_URL && !/\.(web\.app|firebaseapp\.com)$/.test(location.hostname);
-const SB = { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` };
+const SB = { apikey: SUPABASE_ANON_KEY };  // llave publicable nueva: va solo en apikey
 
 async function buscar(guia) {
   if (!USAR_SUPABASE) {  // backend viejo: Firestore directo
